@@ -1,0 +1,19 @@
+name: Delete artifacts across all my repos
+
+on:
+  workflow_dispatch:
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete artifacts in every repo
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh api --paginate "/user/repos?affiliation=owner" --jq '.[].full_name' | while read -r repo; do
+            echo "== $repo"
+            gh api --paginate "/repos/$repo/actions/artifacts" --jq '.artifacts[].id' 2>/dev/null | while read -r id; do
+              gh api --method DELETE "/repos/$repo/actions/artifacts/$id" >/dev/null && echo "  deleted $id"
+            done
+          done
